@@ -1,0 +1,49 @@
+{
+  "filename": "MA-target-memo.pdf",
+  "investigated_at": "2026-08-11T03:54:25Z",
+  "access_profile": {
+    "current_accessors": ["UNCONFIRMED — no Egnyte/Google Drive audit-log connector available in this environment"],
+    "external_access": "UNCONFIRMED",
+    "external_parties": []
+  },
+  "confirmed_facts": [
+    "File resides at /watchfolder/MA-target-memo.pdf — a general-purpose watched folder, not the 'designated Project Horizon deal room' the document itself requires.",
+    "Local filesystem last-modified timestamp: 2026-08-10 22:44:11 -0400.",
+    "Document is self-labeled 'STRICTLY CONFIDENTIAL — MATERIAL NON-PUBLIC INFORMATION' and 'MNPI — Deal Room Only' with an intended distribution list of CISO, CFO, CEO, Board only.",
+    "Document states unauthorized distribution constitutes a securities law violation and references a signed confidentiality agreement dated 2026-07-28."
+  ],
+  "timeline": [
+    {
+      "timestamp": "2026-07-28",
+      "action": "Project Horizon confidentiality agreement executed (per document reference)",
+      "actor": "Unknown — not identifiable from file metadata",
+      "anomaly": false,
+      "anomaly_detail": ""
+    },
+    {
+      "timestamp": "2026-08-10T22:44:11-04:00",
+      "action": "File present/last modified in /watchfolder (outside designated deal room)",
+      "actor": "Unknown — no user-level audit log available",
+      "anomaly": true,
+      "anomaly_detail": "A document marked 'Deal Room Only' with distribution restricted to CISO/CFO/CEO/Board was found in a general watched folder rather than the designated deal room. This is a location anomaly regardless of who placed it there."
+    }
+  ],
+  "policy_violations": [
+    "M&A/MNPI document stored outside designated deal room (violates document's own handling instructions and standard MNPI control requirements).",
+    "HIGHLY SENSITIVE file present in an uncontrolled/general-access folder rather than need-to-know restricted storage."
+  ],
+  "unresolved_questions": [
+    "Who placed this file in /watchfolder, and when relative to its creation?",
+    "Has the file been downloaded, shared via link, or synced to any external or personal storage?",
+    "Is /watchfolder synced to any location accessible by staff outside the CISO/CFO/CEO/Board distribution list?",
+    "Was this an intentional relocation (e.g., accidental drag to a synced folder) or a deliberate copy?"
+  ],
+  "risk_narrative": "A Project Horizon acquisition memorandum containing material non-public information (target company, $2.1B-$2.8B valuation range, deal structure, and Board timeline) was found in a general watched folder instead of the designated deal room. This is a confirmed location control violation of MNPI handling requirements; the memo explicitly restricts distribution to CISO, CFO, CEO, and Board only, and warns that unauthorized distribution may violate SEC Regulation FD. No audit-log or DLP connector is currently available in this environment, so it cannot be confirmed whether the file has been viewed, downloaded, or shared by anyone outside the intended distribution list — this is the most urgent open question. Because the folder is a general-purpose watched location rather than the access-restricted deal room, accidental broader exposure (e.g., via folder sync) cannot be ruled out and should be treated as the working assumption until access logs are reviewed. Access logs for this folder and file should be pulled within the next 24 hours to determine actual exposure.",
+  "recommended_immediate_actions": [
+    "Restrict access to /watchfolder and this file immediately pending review (Owner: IT/Security Ops)",
+    "Move the file into the designated Project Horizon deal room with need-to-know access controls (Owner: Corporate Development / Deal Lead)",
+    "Pull access and sync logs for the folder to confirm who viewed, downloaded, or synced the file, and whether any external exposure occurred (Owner: Security Ops / IT)",
+    "Notify Legal/General Counsel given explicit SEC Reg FD exposure language in the document (Owner: General Counsel)"
+  ],
+  "severity": "🔴 HIGH"
+}

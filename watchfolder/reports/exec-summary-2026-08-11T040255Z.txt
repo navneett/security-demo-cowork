@@ -1,0 +1,7 @@
+[HIGH] Data Security Incident Detected — August 11, 2026 (04:02 UTC rescan)
+
+A confidential internal memo describing a planned $2.1–$2.8 billion acquisition ("Project Horizon", target: DataStream Analytics Inc.) remains stored in a general shared folder instead of the restricted deal room required for this type of document. This is the second consecutive automated scan to find it there — the remediation recommended after the first scan (~8 minutes earlier) has not been carried out, and it cannot currently be confirmed whether anyone outside the approved distribution list (CISO, CFO, CEO, Board) has viewed it. Access to the file and folder must be restricted immediately, Legal/General Counsel notified given explicit SEC Regulation FD language in the document, and access logs pulled to determine whether any exposure occurred.
+
+Overall Severity: HIGH (escalates to CRITICAL if external exposure or trading-related use is confirmed)
+Note: This is an unremediated repeat finding — prior recommended actions were not completed between scans.
+Full report: watchfolder/reports/incident-report-20260811T040255Z.pdf

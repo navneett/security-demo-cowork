@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Security Intelligence — Live Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2433;
+    --critical: #ff3b3b;
+    --critical-dim: rgba(255,59,59,0.12);
+    --high: #ff8c00;
+    --high-dim: rgba(255,140,0,0.12);
+    --medium: #f5c518;
+    --medium-dim: rgba(245,197,24,0.1);
+    --low: #00c896;
+    --low-dim: rgba(0,200,150,0.1);
+    --accent: #4d7cff;
+    --accent-dim: rgba(77,124,255,0.12);
+    --text: #e8eaf0;
+    --text-dim: #7a8199;
+    --text-dimmer: #3d4560;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scan line animation */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scanline 4s ease-in-out infinite;
+    z-index: 100;
+    opacity: 0.6;
+  }
+  @keyframes scanline {
+    0% { transform: translateY(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.6; }
+    100% { transform: translateY(100vh); opacity: 0; }
+  }
+
+  .header {
+    padding: 24px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-mark {
+    width: 36px; height: 36px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .header-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .header-subtitle {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dimmer);
+    margin-top: 2px;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--low);
+    letter-spacing: 0.06em;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--low);
+    border-radius: 50%;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .timestamp {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dimmer);
+    margin-left: 16px;
+  }
+
+  /* Summary strip */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .summary-cell {
+    padding: 20px 24px;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+  .summary-cell:last-child { border-right: none; }
+
+  .summary-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dimmer);
+    margin-bottom: 8px;
+  }
+
+  .summary-value {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .summary-value.critical { color: var(--critical); }
+  .summary-value.high { color: var(--high); }
+  .summary-value.medium { color: var(--medium); }
+  .summary-value.low { color: var(--low); }
+  .summary-value.neutral { color: var(--text); }
+
+  .summary-sub {
+    font-size: 11px;
+    color: var(--text-dimmer);
+    margin-top: 4px;
+  }
+
+  /* Alert banner */
+  .alert-banner {
+    margin: 20px 32px;
+    padding: 14px 20px;
+    background: var(--critical-dim);
+    border: 1px solid rgba(255,59,59,0.3);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: alertpulse 2s ease-in-out infinite;
+  }
+  @keyframes alertpulse {
+    0%, 100% { border-color: rgba(255,59,59,0.3); }
+    50% { border-color: rgba(255,59,59,0.7); }
+  }
+
+  .alert-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .alert-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--critical);
+    letter-spacing: 0.04em;
+  }
+
+  .alert-action {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--critical);
+    background: rgba(255,59,59,0.15);
+    border: 1px solid rgba(255,59,59,0.4);
+    padding: 4px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .alert-action:hover { background: rgba(255,59,59,0.25); }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    margin: 0 32px 32px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .panel-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dimmer);
+  }
+
+  /* File table */
+  .file-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .file-table th {
+    padding: 10px 20px;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dimmer);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+    background: var(--surface2);
+  }
+
+  .file-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .file-table tr:last-child td { border-bottom: none; }
+
+  .file-table tr {
+    transition: background 0.15s;
+    cursor: default;
+  }
+  .file-table tr:hover td { background: var(--surface2); }
+
+  .file-table tr.critical-row td { background: var(--critical-dim); }
+  .file-table tr.critical-row:hover td { background: rgba(255,59,59,0.18); }
+
+  .filename {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .file-icon {
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .badge.critical { background: var(--critical-dim); color: var(--critical); border: 1px solid rgba(255,59,59,0.3); }
+  .badge.high { background: var(--high-dim); color: var(--high); border: 1px solid rgba(255,140,0,0.3); }
+  .badge.medium { background: var(--medium-dim); color: var(--medium); border: 1px solid rgba(245,197,24,0.3); }
+  .badge.low { background: var(--low-dim); color: var(--low); border: 1px solid rgba(0,200,150,0.3); }
+  .badge.sens-hs { background: var(--critical-dim); color: var(--critical); border: 1px solid rgba(255,59,59,0.2); }
+  .badge.sens-s { background: var(--high-dim); color: var(--high); border: 1px solid rgba(255,140,0,0.2); }
+  .badge.sens-i { background: var(--medium-dim); color: var(--medium); border: 1px solid rgba(245,197,24,0.2); }
+  .badge.sens-p { background: var(--low-dim); color: var(--low); border: 1px solid rgba(0,200,150,0.2); }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .tag {
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 10px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .violation-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--critical);
+  }
+
+  .escalated {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.4; }
+  }
+
+  /* Right panel */
+  .right-panels {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-left: 16px;
+  }
+
+  /* Threat timeline */
+  .timeline {
+    padding: 16px 20px;
+  }
+
+  .timeline-item {
+    display: flex;
+    gap: 12px;
+    padding-bottom: 16px;
+    position: relative;
+  }
+  .timeline-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 22px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-dot {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    position: relative;
+    z-index: 1;
+  }
+  .timeline-dot.crit { background: var(--critical-dim); border: 1px solid var(--critical); color: var(--critical); }
+  .timeline-dot.warn { background: var(--high-dim); border: 1px solid var(--high); color: var(--high); }
+  .timeline-dot.info { background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent); }
+  .timeline-dot.ok { background: var(--low-dim); border: 1px solid var(--low); color: var(--low); }
+
+  .timeline-content { flex: 1; padding-top: 2px; }
+
+  .timeline-time {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dimmer);
+    margin-bottom: 2px;
+  }
+
+  .timeline-event {
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .timeline-actor {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  /* Risk breakdown */
+  .risk-bars { padding: 16px 20px; }
+
+  .risk-bar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .risk-bar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .risk-bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  .risk-bar-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    width: 16px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Regulatory panel */
+  .reg-items { padding: 12px 20px; }
+
+  .reg-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .reg-item:last-child { border-bottom: none; }
+
+  .reg-icon {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--mono);
+    flex-shrink: 0;
+  }
+  .reg-icon.triggered { background: var(--critical-dim); color: var(--critical); border: 1px solid rgba(255,59,59,0.3); }
+  .reg-icon.review { background: var(--high-dim); color: var(--high); border: 1px solid rgba(255,140,0,0.3); }
+  .reg-icon.clear { background: var(--low-dim); color: var(--low); border: 1px solid rgba(0,200,150,0.3); }
+
+  .reg-name {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .reg-detail {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 1px;
+  }
+
+  .reg-deadline {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--critical);
+    white-space: nowrap;
+    padding-top: 2px;
+  }
+
+  /* Actions panel */
+  .actions { padding: 12px 20px; }
+
+  .action-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .action-item:last-child { border-bottom: none; }
+
+  .action-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dimmer);
+    width: 16px;
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+
+  .action-text {
+    font-size: 12px;
+    color: var(--text);
+    flex: 1;
+    line-height: 1.4;
+  }
+
+  .action-owner {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dimmer);
+    margin-top: 2px;
+  }
+
+  .action-urgency {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .action-urgency.now { background: var(--critical-dim); color: var(--critical); }
+  .action-urgency.today { background: var(--high-dim); color: var(--high); }
+  .action-urgency.week { background: var(--medium-dim); color: var(--medium); }
+
+  /* Footer */
+  .footer {
+    margin: 0 32px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-text {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dimmer);
+  }
+
+  .footer-skills {
+    display: flex;
+    gap: 8px;
+  }
+
+  .skill-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    color: var(--text-dimmer);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .skill-chip.done { border-color: var(--low); color: var(--low); }
+  .skill-chip.active { border-color: var(--accent); color: var(--accent); animation: blink 1s step-end infinite; }
+  .skill-chip.queued { opacity: 0.5; }
+
+  .processing-bar {
+    margin: 0 32px 20px;
+    height: 2px;
+    background: var(--border);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .processing-fill {
+    height: 100%;
+    width: 72%;
+    background: linear-gradient(90deg, var(--accent), var(--low));
+    border-radius: 1px;
+    animation: progress 3s ease-in-out infinite;
+  }
+  @keyframes progress {
+    0% { width: 65%; }
+    50% { width: 82%; }
+    100% { width: 65%; }
+  }
+
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .right-panels { margin-left: 0; margin-top: 16px; }
+    .summary-strip { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-mark">⬡</div>
+    <div>
+      <div class="header-title">Data Security Intelligence</div>
+      <div class="header-subtitle">Claude Cowork · Powered by skill-1-data-classifier + skill-2-threat-investigator + skill-3-incident-report-generator</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:20px">
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      LIVE SCAN
+    </div>
+    <div class="timestamp" id="ts"></div>
+  </div>
+</div>
+
+<div class="summary-strip">
+  <div class="summary-cell">
+    <div class="summary-label">Files Scanned</div>
+    <div class="summary-value neutral">12</div>
+    <div class="summary-sub">/watchfolder · 2m 14s ago</div>
+  </div>
+  <div class="summary-cell">
+    <div class="summary-label">Critical</div>
+    <div class="summary-value critical" id="crit-count">3</div>
+    <div class="summary-sub">Immediate action required</div>
+  </div>
+  <div class="summary-cell">
+    <div class="summary-label">High Risk</div>
+    <div class="summary-value high">2</div>
+    <div class="summary-sub">Under investigation</div>
+  </div>
+  <div class="summary-cell">
+    <div class="summary-label">Policy Violations</div>
+    <div class="summary-value critical">4</div>
+    <div class="summary-sub">Across 3 files</div>
+  </div>
+  <div class="summary-cell">
+    <div class="summary-label">Regulations Triggered</div>
+    <div class="summary-value high">2</div>
+    <div class="summary-sub">GDPR · CCPA</div>
+  </div>
+</div>
+
+<div class="alert-banner">
+  <div class="alert-icon">⚠</div>
+  <div class="alert-text">CRITICAL — customer-list.xlsx contains 4,200 PII records in uncontrolled folder. External link active. GDPR 72-hour notification window may apply.</div>
+  <div class="alert-action">Escalate to Legal →</div>
+</div>
+
+<div class="processing-bar"><div class="processing-fill"></div></div>
+
+<div class="main-grid">
+  <!-- Left: File Table -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">File Classification Results</div>
+        <div class="panel-count">12 files · 5 escalated to investigator</div>
+      </div>
+      <table class="file-table">
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Classification</th>
+            <th>Risk</th>
+            <th>Contains</th>
+            <th>Policy</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="critical-row">
+            <td><div class="filename"><span class="file-icon">📊</span>customer-list.xlsx</div></td>
+            <td><span class="badge sens-hs">HIGHLY SENSITIVE</span></td>
+            <td><span class="badge critical">🔴 CRITICAL</span></td>
+            <td><div class="tags"><span class="tag">PII</span><span class="tag">4,200 records</span></div></td>
+            <td><div class="violation-flag">⚠ 2 violations</div></td>
+            <td><span class="escalated">⟳ INVESTIGATING</span></td>
+          </tr>
+          <tr class="critical-row">
+            <td><div class="filename"><span class="file-icon">📄</span>MA-target-memo.pdf</div></td>
+            <td><span class="badge sens-hs">HIGHLY SENSITIVE</span></td>
+            <td><span class="badge critical">🔴 CRITICAL</span></td>
+            <td><div class="tags"><span class="tag">MNPI</span><span class="tag">M&A</span></div></td>
+            <td><div class="violation-flag">⚠ 1 violation</div></td>
+            <td><span class="escalated">⟳ INVESTIGATING</span></td>
+          </tr>
+          <tr class="critical-row">
+            <td><div class="filename"><span class="file-icon">🗜</span>Q3-source-code.zip</div></td>
+            <td><span class="badge sens-hs">HIGHLY SENSITIVE</span></td>
+            <td><span class="badge critical">🔴 CRITICAL</span></td>
+            <td><div class="tags"><span class="tag">Source Code</span><span class="tag">API Keys</span></div></td>
+            <td><div class="violation-flag">⚠ 1 violation</div></td>
+            <td><span class="escalated">⟳ INVESTIGATING</span></td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📈</span>2026-financial-forecast.xlsx</div></td>
+            <td><span class="badge sens-s">SENSITIVE</span></td>
+            <td><span class="badge high">🔴 HIGH</span></td>
+            <td><div class="tags"><span class="tag">Financial</span><span class="tag">Strategy</span></div></td>
+            <td><div class="violation-flag">⚠ 1 violation</div></td>
+            <td><span class="escalated">⟳ INVESTIGATING</span></td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📋</span>employee-perf-review.docx</div></td>
+            <td><span class="badge sens-s">SENSITIVE</span></td>
+            <td><span class="badge high">🔴 HIGH</span></td>
+            <td><div class="tags"><span class="tag">PII</span><span class="tag">Personnel</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td><span class="escalated">⟳ INVESTIGATING</span></td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📝</span>q3-roadmap-draft.pptx</div></td>
+            <td><span class="badge sens-i">INTERNAL</span></td>
+            <td><span class="badge medium">🟡 MEDIUM</span></td>
+            <td><div class="tags"><span class="tag">Strategy</span><span class="tag">Roadmap</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--text-dimmer)">CLASSIFIED</td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📝</span>partner-nda-draft.docx</div></td>
+            <td><span class="badge sens-i">INTERNAL</span></td>
+            <td><span class="badge medium">🟡 MEDIUM</span></td>
+            <td><div class="tags"><span class="tag">Legal</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--text-dimmer)">CLASSIFIED</td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📊</span>marketing-analytics.xlsx</div></td>
+            <td><span class="badge sens-i">INTERNAL</span></td>
+            <td><span class="badge medium">🟡 MEDIUM</span></td>
+            <td><div class="tags"><span class="tag">Analytics</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--text-dimmer)">CLASSIFIED</td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📄</span>vendor-invoice-sept.pdf</div></td>
+            <td><span class="badge sens-p">PUBLIC</span></td>
+            <td><span class="badge low">🟢 LOW</span></td>
+            <td><div class="tags"><span class="tag">Finance</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--low)">✓ CLEAR</td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📄</span>meeting-notes-mon.docx</div></td>
+            <td><span class="badge sens-p">PUBLIC</span></td>
+            <td><span class="badge low">🟢 LOW</span></td>
+            <td><div class="tags"><span class="tag">None</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--low)">✓ CLEAR</td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📄</span>press-release-draft.docx</div></td>
+            <td><span class="badge sens-p">PUBLIC</span></td>
+            <td><span class="badge low">🟢 LOW</span></td>
+            <td><div class="tags"><span class="tag">None</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--low)">✓ CLEAR</td>
+          </tr>
+          <tr>
+            <td><div class="filename"><span class="file-icon">📄</span>onboarding-checklist.pdf</div></td>
+            <td><span class="badge sens-p">PUBLIC</span></td>
+            <td><span class="badge low">🟢 LOW</span></td>
+            <td><div class="tags"><span class="tag">None</span></div></td>
+            <td style="color:var(--text-dimmer);font-size:11px">—</td>
+            <td style="font-family:var(--mono);font-size:10px;color:var(--low)">✓ CLEAR</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right panels -->
+  <div class="right-panels">
+
+    <!-- Risk breakdown -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Risk Distribution</div>
+      </div>
+      <div class="risk-bars">
+        <div class="risk-bar-item">
+          <div class="risk-bar-label" style="color:var(--critical)">CRITICAL</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:25%;background:var(--critical)"></div></div>
+          <div class="risk-bar-count" style="color:var(--critical)">3</div>
+        </div>
+        <div class="risk-bar-item">
+          <div class="risk-bar-label" style="color:var(--high)">HIGH</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:16.7%;background:var(--high)"></div></div>
+          <div class="risk-bar-count" style="color:var(--high)">2</div>
+        </div>
+        <div class="risk-bar-item">
+          <div class="risk-bar-label" style="color:var(--medium)">MEDIUM</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:25%;background:var(--medium)"></div></div>
+          <div class="risk-bar-count" style="color:var(--medium)">3</div>
+        </div>
+        <div class="risk-bar-item">
+          <div class="risk-bar-label" style="color:var(--low)">LOW</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:33.3%;background:var(--low)"></div></div>
+          <div class="risk-bar-count" style="color:var(--low)">4</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Threat Timeline -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Threat Timeline</div>
+        <div class="panel-count">customer-list.xlsx</div>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot crit">!</div>
+          <div class="timeline-content">
+            <div class="timeline-time">Today 09:14</div>
+            <div class="timeline-event">External share link generated — no expiry set</div>
+            <div class="timeline-actor">j.morrison@acme.com · Marketing</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot warn">↓</div>
+          <div class="timeline-content">
+            <div class="timeline-time">Today 08:51</div>
+            <div class="timeline-event">Downloaded outside business hours</div>
+            <div class="timeline-actor">j.morrison@acme.com · unusual pattern</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot warn">⟳</div>
+          <div class="timeline-content">
+            <div class="timeline-time">Yesterday 17:32</div>
+            <div class="timeline-event">Moved from /restricted/crm-exports/ to /watchfolder</div>
+            <div class="timeline-actor">j.morrison@acme.com · policy violation</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot info">+</div>
+          <div class="timeline-content">
+            <div class="timeline-time">Sep 12 11:20</div>
+            <div class="timeline-event">File created from CRM export</div>
+            <div class="timeline-actor">sales-ops-bot@acme.com · automated</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot ok">✓</div>
+          <div class="timeline-content">
+            <div class="timeline-time">Sep 12 11:20</div>
+            <div class="timeline-event">Created in approved restricted zone</div>
+            <div class="timeline-actor">Origin: compliant</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regulatory -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Regulatory Exposure</div>
+      </div>
+      <div class="reg-items">
+        <div class="reg-item">
+          <div class="reg-icon triggered">GDPR</div>
+          <div>
+            <div class="reg-name">GDPR — Article 33</div>
+            <div class="reg-detail">EU PII confirmed. Breach notification required if external access confirmed.</div>
+          </div>
+          <div class="reg-deadline">72 hrs</div>
+        </div>
+        <div class="reg-item">
+          <div class="reg-icon triggered">CCPA</div>
+          <div>
+            <div class="reg-name">CCPA — §1798.82</div>
+            <div class="reg-detail">California residents likely included. Notification required.</div>
+          </div>
+          <div class="reg-deadline">Prompt</div>
+        </div>
+        <div class="reg-item">
+          <div class="reg-icon review">SEC</div>
+          <div>
+            <div class="reg-name">SEC — Regulation FD</div>
+            <div class="reg-detail">MA-target-memo.pdf: MNPI. Legal review before any trading activity.</div>
+          </div>
+          <div class="reg-deadline">Legal</div>
+        </div>
+        <div class="reg-item">
+          <div class="reg-icon clear">HIPAA</div>
+          <div>
+            <div class="reg-name">HIPAA</div>
+            <div class="reg-detail">No PHI detected in scanned files.</div>
+          </div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--low);margin-left:auto;padding-top:2px">CLEAR</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Immediate Actions -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Immediate Required Actions</div>
+      </div>
+      <div class="actions">
+        <div class="action-item">
+          <div class="action-num">1</div>
+          <div class="action-text">
+            Revoke external share link on customer-list.xlsx
+            <div class="action-owner">Owner: IT Security</div>
+          </div>
+          <div class="action-urgency now">NOW</div>
+        </div>
+        <div class="action-item">
+          <div class="action-num">2</div>
+          <div class="action-text">
+            Suspend j.morrison access pending investigation
+            <div class="action-owner">Owner: CISO + HR</div>
+          </div>
+          <div class="action-urgency now">NOW</div>
+        </div>
+        <div class="action-item">
+          <div class="action-num">3</div>
+          <div class="action-text">
+            Rotate all API keys found in Q3-source-code.zip
+            <div class="action-owner">Owner: Engineering</div>
+          </div>
+          <div class="action-urgency today">TODAY</div>
+        </div>
+        <div class="action-item">
+          <div class="action-num">4</div>
+          <div class="action-text">
+            Legal review of GDPR notification obligation
+            <div class="action-owner">Owner: Legal + DPO</div>
+          </div>
+          <div class="action-urgency today">TODAY</div>
+        </div>
+        <div class="action-item">
+          <div class="action-num">5</div>
+          <div class="action-text">
+            Move MA-target-memo.pdf to deal room with access controls
+            <div class="action-owner">Owner: Legal</div>
+          </div>
+          <div class="action-urgency today">TODAY</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  <div class="footer-text">Generated by Claude Cowork · Trigger: file-drop /watchfolder · Scan duration: 2m 14s · Report saved to /watchfolder/reports/incident-report-2026-08-10.pdf</div>
+  <div class="footer-skills">
+    <div class="skill-chip done">✓ data-classifier</div>
+    <div class="skill-chip active">⟳ threat-investigator</div>
+    <div class="skill-chip queued">○ incident-report-generator</div>
+  </div>
+</div>
+
+<script>
+  function updateTimestamp() {
+    const now = new Date();
+    document.getElementById('ts').textContent =
+      now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' +
+      now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  updateTimestamp();
+  setInterval(updateTimestamp, 1000);
+</script>
+
+</body>
+</html>

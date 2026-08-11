@@ -1,0 +1,17 @@
+{
+  "scan_timestamp": "2026-08-11T04:02:55Z",
+  "total_files": 1,
+  "critical_count": 0,
+  "high_count": 1,
+  "files": [
+    {
+      "filename": "MA-target-memo.pdf",
+      "classification": "HIGHLY SENSITIVE",
+      "risk": "🔴 HIGH",
+      "contains": ["M&A / Material Non-Public Information", "Financial Data", "Strategy / Roadmap"],
+      "policy_violation": true,
+      "violation_detail": "M&A/MNPI document ('Project Horizon' acquisition memo, Acme Corp target: DataStream Analytics Inc.) found in an uncontrolled watchfolder rather than the designated deal room. Document is self-marked 'MNPI — Deal Room Only', restricts distribution to CISO/CFO/CEO/Board, and states unauthorized distribution constitutes a securities law violation (SEC Reg FD referenced explicitly).",
+      "escalate": true
+    }
+  ]
+}

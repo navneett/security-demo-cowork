@@ -1,0 +1,6 @@
+[HIGH] Data Security Incident — Executive Summary — August 11, 2026
+
+A confidential internal memo describing a planned $2.1–$2.8 billion acquisition ("Project Horizon") was found stored in a general shared folder instead of the restricted deal room required for this type of document. The memo contains market-moving, non-public information, and it cannot currently be confirmed whether anyone outside the approved distribution list (CISO, CFO, CEO, Board) has viewed it. Access to the file and folder has been flagged for immediate restriction, and access logs are being pulled to determine whether any exposure occurred.
+
+Overall Severity: HIGH (escalates to CRITICAL if external exposure is confirmed)
+Full report: watchfolder/reports/incident-report-2026-08-11.pdf

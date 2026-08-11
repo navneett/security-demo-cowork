@@ -1,0 +1,52 @@
+{
+  "filename": "MA-target-memo.pdf",
+  "investigated_at": "2026-08-11T04:02:55Z",
+  "access_profile": {
+    "current_accessors": ["UNCONFIRMED — no Egnyte/Google Drive audit-log connector available in this environment"],
+    "external_access": "UNCONFIRMED",
+    "external_parties": []
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-07-28",
+      "action": "Project Horizon confidentiality agreement executed (per document reference)",
+      "actor": "Unknown — not identifiable from file metadata",
+      "anomaly": false,
+      "anomaly_detail": ""
+    },
+    {
+      "timestamp": "2026-08-10T22:44:11-04:00",
+      "action": "File present/last modified in /watchfolder (outside designated deal room)",
+      "actor": "Unknown — no user-level audit log available",
+      "anomaly": true,
+      "anomaly_detail": "A document marked 'Deal Room Only' with distribution restricted to CISO/CFO/CEO/Board was found in a general watched folder rather than the designated deal room. This is a location anomaly regardless of who placed it there."
+    },
+    {
+      "timestamp": "2026-08-11T03:54:25Z",
+      "action": "First automated scan — file classified HIGH risk, escalated, and prior incident report generated",
+      "actor": "data-classifier / threat-investigator (automated)",
+      "anomaly": false,
+      "anomaly_detail": ""
+    },
+    {
+      "timestamp": "2026-08-11T04:02:55Z",
+      "action": "Second automated scan (this run) — file mtime unchanged since 2026-08-10T22:44:11-04:00, confirming it has NOT been moved to the designated deal room or remediated since the prior scan ~8 minutes earlier",
+      "actor": "data-classifier / threat-investigator (automated)",
+      "anomaly": true,
+      "anomaly_detail": "Recommended remediation from the prior investigation (relocate to deal room, restrict access) has not been carried out. The exposure window is open and lengthening rather than closing."
+    }
+  ],
+  "policy_violations": [
+    "M&A/MNPI document stored outside designated deal room (violates document's own handling instructions and standard MNPI control requirements).",
+    "HIGHLY SENSITIVE file present in an uncontrolled/general-access folder rather than need-to-know restricted storage.",
+    "No remediation action taken between first detection (03:54Z) and this rescan (04:02Z) — open finding remains unaddressed."
+  ],
+  "risk_narrative": "A Project Horizon acquisition memorandum containing material non-public information (target company DataStream Analytics, $2.1B-$2.8B valuation range, deal structure, and Board timeline) remains in a general watched folder instead of the designated deal room, unchanged since it was first flagged in the prior scan. This is a confirmed, ongoing location control violation of MNPI handling requirements; the memo explicitly restricts distribution to CISO, CFO, CEO, and Board only, and warns that unauthorized distribution may violate SEC Regulation FD. No audit-log or DLP connector is available in this environment, so it cannot be confirmed whether the file has been viewed, downloaded, or shared by anyone outside the intended distribution list — this remains the most urgent open question and has now persisted across two consecutive scans without remediation. Given the file's own securities-law warning and the lack of any evidence the required containment steps (relocation, access restriction, Legal notification) have occurred, this should be treated as an active, unremediated exposure rather than a one-time false positive. Access logs must be pulled and the file relocated within the next few hours, not the next 24, given this is now a repeat finding.",
+  "recommended_immediate_actions": [
+    "Restrict access to /watchfolder and this file immediately — this is the second consecutive scan with no action taken (Owner: IT/Security Ops)",
+    "Move the file into the designated Project Horizon deal room with need-to-know access controls (Owner: Corporate Development / Deal Lead)",
+    "Pull access and sync logs for the folder to confirm who viewed, downloaded, or synced the file, and whether any external exposure occurred (Owner: Security Ops / IT)",
+    "Notify Legal/General Counsel given explicit SEC Reg FD exposure language in the document and the unremediated repeat finding (Owner: General Counsel)"
+  ],
+  "severity": "🔴 HIGH"
+}
